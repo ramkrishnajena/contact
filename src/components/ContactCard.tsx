@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Image, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
+import { View, Text, Image, StyleSheet, TouchableOpacity, Dimensions, Linking } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { File, Directory, Paths } from 'expo-file-system';
 import { Contact } from '../types/contact';
@@ -60,6 +60,11 @@ export const ContactCard: React.FC<ContactCardProps> = ({
         }
     };
 
+    const handleCall = () => {
+        const phoneNumber = contact.phoneNumber.replace(/[^0-9+]/g, ''); // Remove formatting
+        Linking.openURL(`tel:${phoneNumber}`);
+    };
+
     return (
         <View style={[styles.card, isLarge && styles.cardLarge]}>
             <View>
@@ -87,7 +92,8 @@ export const ContactCard: React.FC<ContactCardProps> = ({
             </View>
             <View style={styles.content}>
                 <View style={styles.headerRow}>
-                    <Text style={[styles.name, isLarge && styles.nameLarge]}>{contact.name}</Text>
+
+                    <Text style={[styles.name, isLarge && styles.nameLarge]} onPress={handleCall}>{contact.name}</Text>
                     {onToggleFavourite && (
                         <TouchableOpacity onPress={() => onToggleFavourite(contact.id)} style={[styles.star, isLarge && styles.starClass]}>
                             <Star
@@ -97,16 +103,16 @@ export const ContactCard: React.FC<ContactCardProps> = ({
                             />
                         </TouchableOpacity>
                     )}
-                    {!isLarge && <TouchableOpacity style={[styles.smallPhone]}>
+                    {!isLarge && <TouchableOpacity style={[styles.smallPhone]} onPress={handleCall}>
                         <Phone size={isLarge ? 22 : 14} color={Colors.light.secondary} />
                     </TouchableOpacity>}
                 </View>
-                {isLarge && <TouchableOpacity style={[styles.phoneClass]}>
+                {isLarge && <TouchableOpacity style={[styles.phoneClass]} onPress={handleCall}>
                     <Phone size={isLarge ? 22 : 14} color={Colors.light.secondary} />
                 </TouchableOpacity>}
-                <View style={styles.phoneRow}>
+                <TouchableOpacity style={styles.phoneRow} onPress={handleCall}>
                     <Text style={[styles.phone, isLarge && styles.phoneLarge]}>{contact.phoneNumber}</Text>
-                </View>
+                </TouchableOpacity>
             </View>
         </View >
     );
