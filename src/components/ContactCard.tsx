@@ -4,7 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { File, Directory, Paths } from 'expo-file-system';
 import { Contact } from '../types/contact';
 import { Colors } from '../constants/Colors';
-import { Camera, User, Star } from 'lucide-react-native';
+import { Camera, User, Star, Phone } from 'lucide-react-native';
 
 interface ContactCardProps {
     contact: Contact;
@@ -89,16 +89,24 @@ export const ContactCard: React.FC<ContactCardProps> = ({
                 <View style={styles.headerRow}>
                     <Text style={[styles.name, isLarge && styles.nameLarge]}>{contact.name}</Text>
                     {onToggleFavourite && (
-                        <TouchableOpacity onPress={() => onToggleFavourite(contact.id)} style={[isLarge && styles.starClass]}>
+                        <TouchableOpacity onPress={() => onToggleFavourite(contact.id)} style={[styles.star, isLarge && styles.starClass]}>
                             <Star
-                                size={24}
+                                size={25}
                                 fill={contact.isFavourite ? Colors.light.favourite : 'transparent'}
                                 color={contact.isFavourite ? Colors.light.favourite : Colors.light.tabIconDefault}
                             />
                         </TouchableOpacity>
                     )}
+                    {!isLarge && <TouchableOpacity style={[styles.smallPhone]}>
+                        <Phone size={isLarge ? 22 : 14} color={Colors.light.secondary} />
+                    </TouchableOpacity>}
                 </View>
-                <Text style={[styles.phone, isLarge && styles.phoneLarge]}>{contact.phoneNumber}</Text>
+                {isLarge && <TouchableOpacity style={[styles.phoneClass]}>
+                    <Phone size={isLarge ? 22 : 14} color={Colors.light.secondary} />
+                </TouchableOpacity>}
+                <View style={styles.phoneRow}>
+                    <Text style={[styles.phone, isLarge && styles.phoneLarge]}>{contact.phoneNumber}</Text>
+                </View>
             </View>
         </View >
     );
@@ -197,9 +205,46 @@ const styles = StyleSheet.create({
         top: 0,
         right: 0
     },
+    star: {
+        position: 'absolute',
+        top: 5,
+        right: 0
+    },
+    phoneRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    phoneIcon: {
+        marginRight: 6,
+    },
+    phoneClass: {
+        position: 'absolute',
+        fontSize: 40,
+        left: 8,
+        top: 25,
+        backgroundColor: '#F1F5F9',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: 12,
+        borderRadius: 5
+    },
+    smallPhone: {
+        position: 'absolute',
+        fontSize: 40,
+        right: 35,
+        top: 0,
+        backgroundColor: '#F1F5F9',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: 12,
+        borderRadius: 5
+    },
+
     phone: {
         fontSize: 14,
         color: Colors.light.secondary,
+        flex: 1
     },
     phoneLarge: {
         fontSize: 16,
