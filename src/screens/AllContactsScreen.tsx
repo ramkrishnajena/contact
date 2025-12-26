@@ -1,132 +1,97 @@
-import React, { useState } from 'react';
-import { View, FlatList, StyleSheet, Text, ActivityIndicator, TextInput, RefreshControl } from 'react-native';
-import { Search } from 'lucide-react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
+import React from 'react';
+import { View, FlatList, StyleSheet, Text, StatusBar } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useContacts } from '../context/ContactContext';
 import { ContactCard } from '../components/ContactCard';
-import { Colors, Spacing } from '../theme/colors';
-import { Contact } from '../types/contact';
+import { Colors } from '../constants/Colors';
+import { Users } from 'lucide-react-native';
 
-interface AllContactsScreenProps {
-    contacts: Contact[];
-    loading: boolean;
-    toggleFavourite: (id: string) => void;
-    onUpdatePhoto: (id: string, uri: string) => void;
-    refreshContacts: () => void;
-}
+const AllContactsScreen = () => {
+    const { contacts, updateContactImage, toggleFavourite, loading } = useContacts();
 
-export const AllContactsScreen: React.FC<AllContactsScreenProps> = ({
-    contacts,
-    loading,
-    toggleFavourite,
-    onUpdatePhoto,
-    refreshContacts,
-}) => {
-    const [searchQuery, setSearchQuery] = useState('');
-    const insets = useSafeAreaInsets();
-
-    const filteredContacts = contacts.filter(contact =>
-        (contact.name || '').toLowerCase().includes(searchQuery.toLowerCase())
-    );
-
-    if (loading && contacts.length === 0) {
+    if (loading) {
         return (
-            <View style={[styles.centered, { paddingTop: insets.top + 100 }]}>
-                <ActivityIndicator size="large" color={Colors.primary} />
-            </View>
+            <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+                <StatusBar barStyle="dark-content" />
+                <View style={styles.loadingContainer}>
+                    <Text style={styles.loadingText}>Loading contacts...</Text>
+                </View>
+            </SafeAreaView>
         );
     }
 
     return (
-        <View style={styles.container}>
-            <LinearGradient
-                colors={[Colors.surface, Colors.background]}
-                style={[styles.header, { paddingTop: insets.top + Spacing.md }]}
-            >
-                <Text style={styles.title}>All Contacts</Text>
-                <View style={styles.searchContainer}>
-                    <Search size={20} color={Colors.textSecondary} style={styles.searchIcon} />
-                    <TextInput
-                        style={styles.searchInput}
-                        placeholder="Search contacts..."
-                        value={searchQuery}
-                        onChangeText={setSearchQuery}
-                        placeholderTextColor={Colors.textSecondary}
-                    />
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+            <StatusBar barStyle="dark-content" />
+            <View style={styles.header}>
+                <View>
+                    <Text style={styles.title}>All Contacts</Text>
+                    <Text style={styles.subtitle}>{contacts.length} people</Text>
                 </View>
-            </LinearGradient>
-
+                <View style={styles.headerIcon}>
+                    <Users size={24} color={Colors.light.tint} />
+                </View>
+            </View>
             <FlatList
-                data={filteredContacts}
-                keyExtractor={item => item.id}
+                data={contacts}
+                keyExtractor={(item) => item.id}
                 renderItem={({ item }) => (
                     <ContactCard
                         contact={item}
+                        onUpdateImage={updateContactImage}
                         onToggleFavourite={toggleFavourite}
-                        onUpdatePhoto={onUpdatePhoto}
                     />
                 )}
-                contentContainerStyle={[
-                    styles.listContent,
-                    { paddingBottom: insets.bottom + 100 }
-                ]}
-                refreshControl={
-                    <RefreshControl refreshing={loading} onRefresh={refreshContacts} tintColor={Colors.primary} />
-                }
-                ListEmptyComponent={() => (
-                    <View style={styles.centered}>
-                        <Text style={styles.emptyText}>
-                            {searchQuery ? 'No contacts found' : 'No contacts available'}
-                        </Text>
-                    </View>
-                )}
+                contentContainerStyle={styles.listContent}
+                showsVerticalScrollIndicator={false}
             />
-        </View>
+        </SafeAreaView>
     );
 };
 
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.background,
+        backgroundColor: Colors.light.background,
     },
     header: {
-        padding: Spacing.md,
-        backgroundColor: Colors.surface,
+        paddingHorizontal: 20,
+        paddingVertical: 20,
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    headerIcon: {
+        width: 48,
+        height: 48,
+        borderRadius: 24,
+        backgroundColor: '#EEF2FF',
+        justifyContent: 'center',
+        alignItems: 'center',
     },
     title: {
         fontSize: 28,
-        fontWeight: 'bold',
-        color: Colors.text,
-        marginBottom: Spacing.md,
+        fontWeight: '800',
+        color: Colors.light.text,
+        letterSpacing: -0.5,
     },
-    searchContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: Colors.background,
-        borderRadius: 12,
-        paddingHorizontal: Spacing.md,
-        height: 48,
-    },
-    searchIcon: {
-        marginRight: Spacing.sm,
-    },
-    searchInput: {
-        flex: 1,
-        fontSize: 16,
-        color: Colors.text,
+    subtitle: {
+        fontSize: 14,
+        color: Colors.light.secondary,
+        marginTop: 2,
     },
     listContent: {
-        paddingTop: Spacing.sm,
+        paddingBottom: 20,
     },
-    centered: {
+    loadingContainer: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        paddingTop: 100,
     },
-    emptyText: {
+    loadingText: {
         fontSize: 16,
-        color: Colors.textSecondary,
+        color: Colors.light.secondary,
     },
 });
+
+export default AllContactsScreen;

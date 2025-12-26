@@ -1,90 +1,126 @@
 import React from 'react';
-import { View, FlatList, StyleSheet, Text } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
+import { View, FlatList, StyleSheet, Text, StatusBar } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useContacts } from '../context/ContactContext';
 import { ContactCard } from '../components/ContactCard';
-import { Colors, Spacing } from '../theme/colors';
-import { Contact } from '../types/contact';
-import { Heart } from 'lucide-react-native';
+import { Colors } from '../constants/Colors';
+import { Star } from 'lucide-react-native';
 
-interface FavouritesScreenProps {
-    favourites: Contact[];
-    toggleFavourite: (id: string) => void;
-    onUpdatePhoto: (id: string, uri: string) => void;
-}
+const FavouritesScreen = () => {
+    const { contacts, updateContactImage, toggleFavourite, loading } = useContacts();
+    const favourites = contacts.filter(c => c.isFavourite);
 
-export const FavouritesScreen: React.FC<FavouritesScreenProps> = ({
-    favourites,
-    toggleFavourite,
-    onUpdatePhoto,
-}) => {
-    const insets = useSafeAreaInsets();
+    if (loading) {
+        return (
+            <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+                <StatusBar barStyle="dark-content" />
+                <View style={styles.loadingContainer}>
+                    <Text style={styles.loadingText}>Loading contacts...</Text>
+                </View>
+            </SafeAreaView>
+        );
+    }
+
     return (
-        <View style={styles.container}>
-            <LinearGradient
-                colors={[Colors.surface, Colors.background]}
-                style={[styles.header, { paddingTop: insets.top + Spacing.md }]}
-            >
-                <Text style={styles.title}>Favourites</Text>
-            </LinearGradient>
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+            <StatusBar barStyle="dark-content" />
+            <View style={styles.header}>
+                <View>
+                    <Text style={styles.title}>Favourites</Text>
+                    <Text style={styles.subtitle}>{favourites.length} contacts</Text>
+                </View>
+                <View style={[styles.headerIcon, { backgroundColor: '#FFFBEB' }]}>
+                    <Star size={24} color={Colors.light.favourite} fill={Colors.light.favourite} />
+                </View>
+            </View>
 
-            <FlatList
-                data={favourites}
-                keyExtractor={item => item.id}
-                renderItem={({ item }) => (
-                    <ContactCard
-                        contact={item}
-                        onToggleFavourite={toggleFavourite}
-                        onUpdatePhoto={onUpdatePhoto}
-                    />
-                )}
-                contentContainerStyle={[
-                    styles.listContent,
-                    { paddingBottom: insets.bottom + 100 }
-                ]}
-                ListEmptyComponent={() => (
-                    <View style={styles.centered}>
-                        <Heart size={64} color={Colors.border} style={{ marginBottom: 16 }} />
-                        <Text style={styles.emptyText}>No favourite contacts yet</Text>
-                        <Text style={styles.subtitle}>Tap the star icon to add favourites</Text>
-                    </View>
-                )}
-            />
-        </View>
+            {favourites.length > 0 ? (
+                <FlatList
+                    data={favourites}
+                    keyExtractor={(item) => item.id}
+                    renderItem={({ item }) => (
+                        <ContactCard
+                            contact={item}
+                            size="large"
+                            onUpdateImage={updateContactImage}
+                            onToggleFavourite={toggleFavourite}
+                        />
+                    )}
+                    contentContainerStyle={styles.listContent}
+                    showsVerticalScrollIndicator={false}
+                />
+            ) : (
+                <View style={styles.emptyState}>
+                    <Star size={64} color={Colors.light.border} />
+                    <Text style={styles.emptyText}>No favourites yet</Text>
+                    <Text style={styles.emptySubtext}>Mark contacts as favourites to see them here.</Text>
+                </View>
+            )}
+        </SafeAreaView>
     );
 };
 
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.background,
+        backgroundColor: Colors.light.background,
     },
     header: {
-        padding: Spacing.md,
-        backgroundColor: Colors.surface,
+        paddingHorizontal: 20,
+        paddingVertical: 20,
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    headerIcon: {
+        width: 48,
+        height: 48,
+        borderRadius: 24,
+        backgroundColor: '#F1F5F9',
+        justifyContent: 'center',
+        alignItems: 'center',
     },
     title: {
         fontSize: 28,
-        fontWeight: 'bold',
-        color: Colors.text,
+        fontWeight: '800',
+        color: Colors.light.text,
+        letterSpacing: -0.5,
+    },
+    subtitle: {
+        fontSize: 14,
+        color: Colors.light.secondary,
+        marginTop: 2,
     },
     listContent: {
-        paddingTop: Spacing.sm,
+        paddingBottom: 20,
     },
-    centered: {
+    emptyState: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        paddingTop: 150,
+        paddingHorizontal: 40,
     },
     emptyText: {
         fontSize: 18,
         fontWeight: '600',
-        color: Colors.text,
-        marginBottom: 8,
+        color: Colors.light.text,
+        marginTop: 16,
     },
-    subtitle: {
+    emptySubtext: {
         fontSize: 14,
-        color: Colors.textSecondary,
+        color: Colors.light.secondary,
+        textAlign: 'center',
+        marginTop: 8,
+    },
+    loadingContainer: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    loadingText: {
+        fontSize: 16,
+        color: Colors.light.secondary,
     },
 });
+
+export default FavouritesScreen;

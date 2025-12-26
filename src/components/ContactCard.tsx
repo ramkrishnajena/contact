@@ -1,208 +1,209 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Linking, Alert } from 'react-native';
-import { Star, Phone, Mail, MessageSquare, Camera } from 'lucide-react-native';
+import { View, Text, Image, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { File, Directory, Paths } from 'expo-file-system';
 import { Contact } from '../types/contact';
-import { Colors, Spacing } from '../theme/colors';
+import { Colors } from '../constants/Colors';
+import { Camera, User, Star } from 'lucide-react-native';
 
 interface ContactCardProps {
     contact: Contact;
-    onToggleFavourite: (id: string) => void;
-    onUpdatePhoto?: (id: string, uri: string) => void;
+    size?: 'normal' | 'large';
+    onUpdateImage: (id: string, uri: string) => void;
+    onToggleFavourite?: (id: string) => void;
 }
 
-export const ContactCard: React.FC<ContactCardProps> = ({ contact, onToggleFavourite, onUpdatePhoto }) => {
-    const phoneNumber = contact.phoneNumbers?.[0]?.number || 'No number';
-    const email = contact.emails?.[0]?.email;
+const { width } = Dimensions.get('window');
 
-    const initials = contact.name
-        ? contact.name
-            .split(' ')
-            .map(n => n[0])
-            .join('')
-            .slice(0, 2)
-            .toUpperCase()
-        : '?';
+export const ContactCard: React.FC<ContactCardProps> = ({
+    contact,
+    size = 'normal',
+    onUpdateImage,
+    onToggleFavourite
+}) => {
+    const isLarge = size === 'large';
+    const imgSize = isLarge ? 200 : 60;
 
     const pickImage = async () => {
-        if (!onUpdatePhoto) return;
-
         const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
         if (status !== 'granted') {
-            Alert.alert('Permission Denied', 'We need permission to access your gallery to upload a photo.');
+            alert('Sorry, we need camera roll permissions to make this work!');
             return;
         }
 
-        const result = await ImagePicker.launchImageLibraryAsync({
+        let result = await ImagePicker.launchImageLibraryAsync({
             mediaTypes: ['images'],
             allowsEditing: true,
             aspect: [1, 1],
-            quality: 1,
+            quality: 1, // Maintain high quality
         });
 
         if (!result.canceled && result.assets[0].uri) {
-            onUpdatePhoto(contact.id, result.assets[0].uri);
+            try {
+                const sourceUri = result.assets[0].uri;
+                const filename = sourceUri.split('/').pop() || `image_${Date.now()}.jpg`;
+
+                // Use new FileSystem API with File and Directory classes
+                const sourceFile = new File(sourceUri);
+                const destDirectory = new Directory(Paths.document);
+                const destFile = new File(destDirectory, filename);
+
+                await sourceFile.copy(destFile);
+
+                onUpdateImage(contact.id, destFile.uri);
+            } catch (e) {
+                console.error('Failed to copy image', e);
+                // Fallback to original URI if copy fails
+                onUpdateImage(contact.id, result.assets[0].uri);
+            }
         }
     };
 
     return (
-        <View style={styles.container}>
-            <TouchableOpacity
-                style={styles.imageContainer}
-                onPress={pickImage}
-                activeOpacity={0.8}
-            >
-                {contact.imageAvailable && contact.image?.uri ? (
-                    <View>
-                        <Image source={{ uri: contact.image.uri }} style={styles.image} />
-                        <View style={styles.cameraBadge}>
-                            <Camera size={10} color={Colors.card} />
+        <View style={[styles.card, isLarge && styles.cardLarge]}>
+            <View>
+                <TouchableOpacity
+                    onPress={pickImage}
+                    activeOpacity={0.8}
+                    style={[styles.imageContainer, { width: imgSize, height: imgSize, borderRadius: imgSize / 2 }]}
+                >
+                    {contact.imageUri ? (
+                        <Image source={{ uri: contact.imageUri }} style={[styles.image, { borderRadius: imgSize / 2 }]} />
+                    ) : (
+                        <View style={[styles.placeholder, { borderRadius: imgSize / 2 }]}>
+                            <User size={imgSize * 0.5} color={Colors.light.tabIconDefault} />
                         </View>
-                    </View>
-                ) : (
-                    <View style={styles.placeholderImage}>
-                        <Text style={styles.initialsText}>{initials}</Text>
-                        <View style={styles.cameraBadge}>
-                            <Camera size={10} color={Colors.card} />
-                        </View>
-                    </View>
-                )}
-            </TouchableOpacity>
+                    )}
 
-            <View style={styles.infoContainer}>
-                <Text style={styles.nameText} numberOfLines={1}>
-                    {contact.name}
-                </Text>
-                <View style={styles.detailRow}>
-                    <Phone size={14} color={Colors.textSecondary} style={styles.icon} />
-                    <Text style={styles.detailText}>{phoneNumber}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={{ zIndex: 99 }} onPress={pickImage}
+                    activeOpacity={0.8}>
+                    <View style={isLarge ? styles.bigCameraIcon : styles.cameraIcon}>
+                        <Camera size={isLarge ? 20 : 10} color="white" />
+                    </View>
+                </TouchableOpacity>
+
+            </View>
+            <View style={styles.content}>
+                <View style={styles.headerRow}>
+                    <Text style={[styles.name, isLarge && styles.nameLarge]}>{contact.name}</Text>
+                    {onToggleFavourite && (
+                        <TouchableOpacity onPress={() => onToggleFavourite(contact.id)} style={[isLarge && styles.starClass]}>
+                            <Star
+                                size={24}
+                                fill={contact.isFavourite ? Colors.light.favourite : 'transparent'}
+                                color={contact.isFavourite ? Colors.light.favourite : Colors.light.tabIconDefault}
+                            />
+                        </TouchableOpacity>
+                    )}
                 </View>
-                {email && (
-                    <View style={styles.detailRow}>
-                        <Mail size={14} color={Colors.textSecondary} style={styles.icon} />
-                        <Text style={styles.detailText} numberOfLines={1}>{email}</Text>
-                    </View>
-                )}
+                <Text style={[styles.phone, isLarge && styles.phoneLarge]}>{contact.phoneNumber}</Text>
             </View>
-
-            <TouchableOpacity
-                onPress={() => onToggleFavourite(contact.id)}
-                style={styles.favouriteButton}
-                activeOpacity={0.7}
-            >
-                <Star
-                    size={22}
-                    fill={contact.isFavourite ? Colors.favourite : 'transparent'}
-                    color={contact.isFavourite ? Colors.favourite : Colors.border}
-                />
-            </TouchableOpacity>
-
-            <View style={styles.actionButtons}>
-                {phoneNumber !== 'No number' && (
-                    <>
-                        <TouchableOpacity
-                            onPress={() => Linking.openURL(`tel:${phoneNumber}`)}
-                            style={styles.actionButton}
-                        >
-                            <Phone size={18} color={Colors.primary} />
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            onPress={() => Linking.openURL(`sms:${phoneNumber}`)}
-                            style={[styles.actionButton, { marginLeft: 8 }]}
-                        >
-                            <MessageSquare size={18} color={Colors.secondary} />
-                        </TouchableOpacity>
-                    </>
-                )}
-            </View>
-        </View>
+        </View >
     );
 };
 
 const styles = StyleSheet.create({
-    container: {
+    card: {
         flexDirection: 'row',
         alignItems: 'center',
-        padding: Spacing.md,
-        backgroundColor: Colors.card,
-        marginHorizontal: Spacing.md,
-        marginVertical: Spacing.xs,
+        backgroundColor: Colors.light.card,
+        padding: 12,
+        marginHorizontal: 16,
+        marginVertical: 6,
         borderRadius: 16,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.05,
         shadowRadius: 10,
-        elevation: 3,
+        elevation: 2,
+        borderWidth: 1,
+        borderColor: Colors.light.border,
+    },
+    cardLarge: {
+        flexDirection: 'column',
+        padding: 24,
+        marginVertical: 10,
+        alignItems: 'center',
+        textAlign: 'center',
     },
     imageContainer: {
-        marginRight: Spacing.md,
+        position: 'relative',
+        backgroundColor: '#F1F5F9',
+        justifyContent: 'center',
+        alignItems: 'center',
+        overflow: 'hidden',
+        zIndex: 2
     },
     image: {
-        width: 50,
-        height: 50,
-        borderRadius: 25,
+        width: '100%',
+        height: '100%',
     },
-    placeholderImage: {
-        width: 50,
-        height: 50,
-        borderRadius: 25,
-        backgroundColor: Colors.primary + '20', // Add transparency
-        alignItems: 'center',
+    placeholder: {
+        width: '100%',
+        height: '100%',
+        backgroundColor: '#F1F5F9',
         justifyContent: 'center',
+        alignItems: 'center',
+        zIndex: 9
     },
-    initialsText: {
-        color: Colors.primary,
-        fontSize: 18,
-        fontWeight: 'bold',
+    cameraIcon: {
+        position: 'absolute',
+        bottom: -2,
+        right: -5,
+        backgroundColor: Colors.light.tint,
+        padding: 4,
+        borderRadius: 10,
+        borderWidth: 2,
+        borderColor: 'white',
+        zIndex: 999
     },
-    infoContainer: {
+    bigCameraIcon: {
+        position: 'absolute',
+        bottom: 8,
+        right: 8,
+        backgroundColor: Colors.light.tint,
+        padding: 4,
+        borderRadius: 10,
+        borderWidth: 2,
+        borderColor: 'white',
+        zIndex: 999
+    },
+    content: {
         flex: 1,
+        marginLeft: 16,
+
     },
-    nameText: {
+    headerRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    name: {
         fontSize: 16,
         fontWeight: '600',
-        color: Colors.text,
-        marginBottom: 4,
+        color: Colors.light.text,
+        marginBottom: 2,
     },
-    detailRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginTop: 2,
+    nameLarge: {
+        fontSize: 22,
+        marginTop: 16,
+        textAlign: 'center',
+        width: '100%',
     },
-    icon: {
-        marginRight: 4,
-    },
-    detailText: {
-        fontSize: 14,
-        color: Colors.textSecondary,
-    },
-    favouriteButton: {
-        padding: Spacing.sm,
-    },
-    actionButtons: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginLeft: Spacing.sm,
-    },
-    actionButton: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        backgroundColor: Colors.background,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    cameraBadge: {
+    starClass: {
         position: 'absolute',
-        bottom: 0,
-        right: 0,
-        backgroundColor: Colors.primary,
-        width: 18,
-        height: 18,
-        borderRadius: 9,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: 2,
-        borderColor: Colors.card,
+        top: 0,
+        right: 0
+    },
+    phone: {
+        fontSize: 14,
+        color: Colors.light.secondary,
+    },
+    phoneLarge: {
+        fontSize: 16,
+        textAlign: 'center',
+        marginTop: 4,
     },
 });
