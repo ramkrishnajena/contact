@@ -1,5 +1,7 @@
 import React from 'react';
 import { View, FlatList, StyleSheet, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { ContactCard } from '../components/ContactCard';
 import { Colors, Spacing } from '../theme/colors';
 import { Contact } from '../types/contact';
@@ -8,25 +10,38 @@ import { Heart } from 'lucide-react-native';
 interface FavouritesScreenProps {
     favourites: Contact[];
     toggleFavourite: (id: string) => void;
+    onUpdatePhoto: (id: string, uri: string) => void;
 }
 
 export const FavouritesScreen: React.FC<FavouritesScreenProps> = ({
     favourites,
     toggleFavourite,
+    onUpdatePhoto,
 }) => {
+    const insets = useSafeAreaInsets();
     return (
         <View style={styles.container}>
-            <View style={styles.header}>
+            <LinearGradient
+                colors={[Colors.surface, Colors.background]}
+                style={[styles.header, { paddingTop: insets.top + Spacing.md }]}
+            >
                 <Text style={styles.title}>Favourites</Text>
-            </View>
+            </LinearGradient>
 
             <FlatList
                 data={favourites}
                 keyExtractor={item => item.id}
                 renderItem={({ item }) => (
-                    <ContactCard contact={item} onToggleFavourite={toggleFavourite} />
+                    <ContactCard
+                        contact={item}
+                        onToggleFavourite={toggleFavourite}
+                        onUpdatePhoto={onUpdatePhoto}
+                    />
                 )}
-                contentContainerStyle={styles.listContent}
+                contentContainerStyle={[
+                    styles.listContent,
+                    { paddingBottom: insets.bottom + 100 }
+                ]}
                 ListEmptyComponent={() => (
                     <View style={styles.centered}>
                         <Heart size={64} color={Colors.border} style={{ marginBottom: 16 }} />
@@ -47,7 +62,6 @@ const styles = StyleSheet.create({
     header: {
         padding: Spacing.md,
         backgroundColor: Colors.surface,
-        paddingTop: 60,
     },
     title: {
         fontSize: 28,
@@ -55,7 +69,6 @@ const styles = StyleSheet.create({
         color: Colors.text,
     },
     listContent: {
-        paddingBottom: Spacing.xl,
         paddingTop: Spacing.sm,
     },
     centered: {

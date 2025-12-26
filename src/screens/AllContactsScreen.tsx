@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { View, FlatList, StyleSheet, Text, ActivityIndicator, TextInput, RefreshControl } from 'react-native';
 import { Search } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { ContactCard } from '../components/ContactCard';
 import { Colors, Spacing } from '../theme/colors';
 import { Contact } from '../types/contact';
@@ -9,6 +11,7 @@ interface AllContactsScreenProps {
     contacts: Contact[];
     loading: boolean;
     toggleFavourite: (id: string) => void;
+    onUpdatePhoto: (id: string, uri: string) => void;
     refreshContacts: () => void;
 }
 
@@ -16,9 +19,11 @@ export const AllContactsScreen: React.FC<AllContactsScreenProps> = ({
     contacts,
     loading,
     toggleFavourite,
+    onUpdatePhoto,
     refreshContacts,
 }) => {
     const [searchQuery, setSearchQuery] = useState('');
+    const insets = useSafeAreaInsets();
 
     const filteredContacts = contacts.filter(contact =>
         (contact.name || '').toLowerCase().includes(searchQuery.toLowerCase())
@@ -26,7 +31,7 @@ export const AllContactsScreen: React.FC<AllContactsScreenProps> = ({
 
     if (loading && contacts.length === 0) {
         return (
-            <View style={styles.centered}>
+            <View style={[styles.centered, { paddingTop: insets.top + 100 }]}>
                 <ActivityIndicator size="large" color={Colors.primary} />
             </View>
         );
@@ -34,7 +39,10 @@ export const AllContactsScreen: React.FC<AllContactsScreenProps> = ({
 
     return (
         <View style={styles.container}>
-            <View style={styles.header}>
+            <LinearGradient
+                colors={[Colors.surface, Colors.background]}
+                style={[styles.header, { paddingTop: insets.top + Spacing.md }]}
+            >
                 <Text style={styles.title}>All Contacts</Text>
                 <View style={styles.searchContainer}>
                     <Search size={20} color={Colors.textSecondary} style={styles.searchIcon} />
@@ -46,15 +54,22 @@ export const AllContactsScreen: React.FC<AllContactsScreenProps> = ({
                         placeholderTextColor={Colors.textSecondary}
                     />
                 </View>
-            </View>
+            </LinearGradient>
 
             <FlatList
                 data={filteredContacts}
                 keyExtractor={item => item.id}
                 renderItem={({ item }) => (
-                    <ContactCard contact={item} onToggleFavourite={toggleFavourite} />
+                    <ContactCard
+                        contact={item}
+                        onToggleFavourite={toggleFavourite}
+                        onUpdatePhoto={onUpdatePhoto}
+                    />
                 )}
-                contentContainerStyle={styles.listContent}
+                contentContainerStyle={[
+                    styles.listContent,
+                    { paddingBottom: insets.bottom + 100 }
+                ]}
                 refreshControl={
                     <RefreshControl refreshing={loading} onRefresh={refreshContacts} tintColor={Colors.primary} />
                 }
@@ -78,7 +93,6 @@ const styles = StyleSheet.create({
     header: {
         padding: Spacing.md,
         backgroundColor: Colors.surface,
-        paddingTop: 60, // Basic safe area handling for header
     },
     title: {
         fontSize: 28,
@@ -103,7 +117,6 @@ const styles = StyleSheet.create({
         color: Colors.text,
     },
     listContent: {
-        paddingBottom: Spacing.xl,
         paddingTop: Spacing.sm,
     },
     centered: {

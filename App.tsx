@@ -14,7 +14,14 @@ import { RootStackParamList } from './src/types/contact';
 const Tab = createBottomTabNavigator<RootStackParamList>();
 
 export default function App() {
-  const { contacts, favourites, loading, toggleFavourite, refreshContacts } = useContacts();
+  const {
+    contacts,
+    favourites,
+    loading,
+    toggleFavourite,
+    updateContactPhoto,
+    refreshContacts
+  } = useContacts();
 
   return (
     <SafeAreaProvider>
@@ -32,14 +39,14 @@ export default function App() {
             tabBarActiveTintColor: Colors.primary,
             tabBarInactiveTintColor: Colors.textSecondary,
             headerShown: false,
+            tabBarHideOnKeyboard: true,
             tabBarStyle: {
               borderTopWidth: 0,
               elevation: 0,
               shadowOpacity: 0,
-              height: 65,
-              paddingBottom: 10,
-              paddingTop: 10,
               backgroundColor: Colors.surface,
+              paddingBottom: 8,
+              paddingTop: 8,
             },
             tabBarLabelStyle: {
               fontSize: 12,
@@ -47,24 +54,27 @@ export default function App() {
             },
           })}
         >
+          <Tab.Screen name="Favourites" options={{ title: 'Favourites' }}>
+            {() => (
+              <FavouritesScreen
+                favourites={favourites}
+                toggleFavourite={toggleFavourite}
+                onUpdatePhoto={updateContactPhoto}
+              />
+            )}
+          </Tab.Screen>
           <Tab.Screen name="AllContacts" options={{ title: 'Contacts' }}>
             {() => (
               <AllContactsScreen
                 contacts={contacts}
                 loading={loading}
                 toggleFavourite={toggleFavourite}
+                onUpdatePhoto={updateContactPhoto}
                 refreshContacts={refreshContacts}
               />
             )}
           </Tab.Screen>
-          <Tab.Screen name="Favourites" options={{ title: 'Favourites' }}>
-            {() => (
-              <FavouritesScreen
-                favourites={favourites}
-                toggleFavourite={toggleFavourite}
-              />
-            )}
-          </Tab.Screen>
+
         </Tab.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>

@@ -1,15 +1,17 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
-import { Star, Phone, Mail } from 'lucide-react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image, Linking, Alert } from 'react-native';
+import { Star, Phone, Mail, MessageSquare, Camera } from 'lucide-react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { Contact } from '../types/contact';
 import { Colors, Spacing } from '../theme/colors';
 
 interface ContactCardProps {
     contact: Contact;
     onToggleFavourite: (id: string) => void;
+    onUpdatePhoto?: (id: string, uri: string) => void;
 }
 
-export const ContactCard: React.FC<ContactCardProps> = ({ contact, onToggleFavourite }) => {
+export const ContactCard: React.FC<ContactCardProps> = ({ contact, onToggleFavourite, onUpdatePhoto }) => {
     const phoneNumber = contact.phoneNumbers?.[0]?.number || 'No number';
     const email = contact.emails?.[0]?.email;
 
@@ -22,17 +24,50 @@ export const ContactCard: React.FC<ContactCardProps> = ({ contact, onToggleFavou
             .toUpperCase()
         : '?';
 
+    const pickImage = async () => {
+        if (!onUpdatePhoto) return;
+
+        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (status !== 'granted') {
+            Alert.alert('Permission Denied', 'We need permission to access your gallery to upload a photo.');
+            return;
+        }
+
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ['images'],
+            allowsEditing: true,
+            aspect: [1, 1],
+            quality: 1,
+        });
+
+        if (!result.canceled && result.assets[0].uri) {
+            onUpdatePhoto(contact.id, result.assets[0].uri);
+        }
+    };
+
     return (
         <View style={styles.container}>
-            <View style={styles.imageContainer}>
+            <TouchableOpacity
+                style={styles.imageContainer}
+                onPress={pickImage}
+                activeOpacity={0.8}
+            >
                 {contact.imageAvailable && contact.image?.uri ? (
-                    <Image source={{ uri: contact.image.uri }} style={styles.image} />
+                    <View>
+                        <Image source={{ uri: contact.image.uri }} style={styles.image} />
+                        <View style={styles.cameraBadge}>
+                            <Camera size={10} color={Colors.card} />
+                        </View>
+                    </View>
                 ) : (
                     <View style={styles.placeholderImage}>
                         <Text style={styles.initialsText}>{initials}</Text>
+                        <View style={styles.cameraBadge}>
+                            <Camera size={10} color={Colors.card} />
+                        </View>
                     </View>
                 )}
-            </View>
+            </TouchableOpacity>
 
             <View style={styles.infoContainer}>
                 <Text style={styles.nameText} numberOfLines={1}>
@@ -56,11 +91,30 @@ export const ContactCard: React.FC<ContactCardProps> = ({ contact, onToggleFavou
                 activeOpacity={0.7}
             >
                 <Star
-                    size={24}
+                    size={22}
                     fill={contact.isFavourite ? Colors.favourite : 'transparent'}
                     color={contact.isFavourite ? Colors.favourite : Colors.border}
                 />
             </TouchableOpacity>
+
+            <View style={styles.actionButtons}>
+                {phoneNumber !== 'No number' && (
+                    <>
+                        <TouchableOpacity
+                            onPress={() => Linking.openURL(`tel:${phoneNumber}`)}
+                            style={styles.actionButton}
+                        >
+                            <Phone size={18} color={Colors.primary} />
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            onPress={() => Linking.openURL(`sms:${phoneNumber}`)}
+                            style={[styles.actionButton, { marginLeft: 8 }]}
+                        >
+                            <MessageSquare size={18} color={Colors.secondary} />
+                        </TouchableOpacity>
+                    </>
+                )}
+            </View>
         </View>
     );
 };
@@ -124,5 +178,31 @@ const styles = StyleSheet.create({
     },
     favouriteButton: {
         padding: Spacing.sm,
+    },
+    actionButtons: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginLeft: Spacing.sm,
+    },
+    actionButton: {
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        backgroundColor: Colors.background,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    cameraBadge: {
+        position: 'absolute',
+        bottom: 0,
+        right: 0,
+        backgroundColor: Colors.primary,
+        width: 18,
+        height: 18,
+        borderRadius: 9,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderWidth: 2,
+        borderColor: Colors.card,
     },
 });

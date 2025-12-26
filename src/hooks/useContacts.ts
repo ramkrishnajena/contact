@@ -68,6 +68,21 @@ export const useContacts = () => {
         await AsyncStorage.setItem(FAVOURITES_KEY, JSON.stringify(favouriteIds));
     };
 
+    const updateContactPhoto = async (contactId: string, imageUri: string) => {
+        try {
+            await Contacts.updateContactAsync({
+                id: contactId,
+                [Contacts.Fields.Image]: { uri: imageUri },
+            });
+            // Reload contacts after update
+            await loadContacts();
+            return true;
+        } catch (err) {
+            console.error('Failed to update contact photo:', err);
+            return false;
+        }
+    };
+
     useEffect(() => {
         loadContacts();
     }, [loadContacts]);
@@ -80,6 +95,7 @@ export const useContacts = () => {
         loading,
         error,
         toggleFavourite,
+        updateContactPhoto,
         refreshContacts: loadContacts,
     };
 };
