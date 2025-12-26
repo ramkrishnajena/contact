@@ -5,10 +5,26 @@ import { useContacts } from '../context/ContactContext';
 import { ContactCard } from '../components/ContactCard';
 import { Colors } from '../constants/Colors';
 import { Star } from 'lucide-react-native';
+import { SearchBar } from '../components/SearchBar';
+import { useState, useMemo } from 'react';
 
 const FavouritesScreen = () => {
     const { contacts, updateContactImage, toggleFavourite, loading } = useContacts();
-    const favourites = contacts.filter(c => c.isFavourite);
+    const [searchQuery, setSearchQuery] = useState('');
+
+    const favourites = useMemo(() => {
+        return contacts.filter(c => c.isFavourite);
+    }, [contacts]);
+
+    const filteredFavourites = useMemo(() => {
+        if (!searchQuery.trim()) return favourites;
+
+        const query = searchQuery.toLowerCase();
+        return favourites.filter(contact =>
+            contact.name.toLowerCase().includes(query) ||
+            contact.phoneNumber.toLowerCase().includes(query)
+        );
+    }, [favourites, searchQuery]);
 
     if (loading) {
         return (
@@ -33,10 +49,15 @@ const FavouritesScreen = () => {
                     <Star size={24} color={Colors.light.favourite} fill={Colors.light.favourite} />
                 </View>
             </View>
+            <SearchBar
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="Search favourites..."
+            />
 
-            {favourites.length > 0 ? (
+            {filteredFavourites.length > 0 ? (
                 <FlatList
-                    data={favourites}
+                    data={filteredFavourites}
                     keyExtractor={(item) => item.id}
                     renderItem={({ item }) => (
                         <ContactCard

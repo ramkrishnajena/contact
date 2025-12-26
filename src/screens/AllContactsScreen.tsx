@@ -5,9 +5,22 @@ import { useContacts } from '../context/ContactContext';
 import { ContactCard } from '../components/ContactCard';
 import { Colors } from '../constants/Colors';
 import { Users } from 'lucide-react-native';
+import { SearchBar } from '../components/SearchBar';
+import { useState, useMemo } from 'react';
 
 const AllContactsScreen = () => {
     const { contacts, updateContactImage, toggleFavourite, loading } = useContacts();
+    const [searchQuery, setSearchQuery] = useState('');
+
+    const filteredContacts = useMemo(() => {
+        if (!searchQuery.trim()) return contacts;
+
+        const query = searchQuery.toLowerCase();
+        return contacts.filter(contact =>
+            contact.name.toLowerCase().includes(query) ||
+            contact.phoneNumber.toLowerCase().includes(query)
+        );
+    }, [contacts, searchQuery]);
 
     if (loading) {
         return (
@@ -32,8 +45,13 @@ const AllContactsScreen = () => {
                     <Users size={24} color={Colors.light.tint} />
                 </View>
             </View>
+            <SearchBar
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="Search contacts..."
+            />
             <FlatList
-                data={contacts}
+                data={filteredContacts}
                 keyExtractor={(item) => item.id}
                 renderItem={({ item }) => (
                     <ContactCard
