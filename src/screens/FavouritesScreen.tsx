@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, FlatList, StyleSheet, Text, StatusBar } from 'react-native';
+import { View, FlatList, StyleSheet, Text, StatusBar, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useContacts } from '../context/ContactContext';
 import { ContactCard } from '../components/ContactCard';
@@ -11,10 +11,13 @@ import { useState, useMemo } from 'react';
 const FavouritesScreen = () => {
     const { contacts, updateContactImage, toggleFavourite, loading } = useContacts();
     const [searchQuery, setSearchQuery] = useState('');
+    const [showFav, setShowFav] = useState(false);
 
     const favourites = useMemo(() => {
         return contacts.filter(c => c.isFavourite);
     }, [contacts]);
+
+    const toggleFav = () => setShowFav(prev => !prev)
 
     const filteredFavourites = useMemo(() => {
         if (!searchQuery.trim()) return favourites;
@@ -45,9 +48,9 @@ const FavouritesScreen = () => {
                     <Text style={styles.title}>Favourites</Text>
                     <Text style={styles.subtitle}>{favourites.length} contacts</Text>
                 </View>
-                <View style={[styles.headerIcon, { backgroundColor: '#FFFBEB' }]}>
+                <TouchableOpacity style={[styles.headerIcon, { backgroundColor: '#FFFBEB' }]} onPress={toggleFav}>
                     <Star size={24} color={Colors.light.favourite} fill={Colors.light.favourite} />
-                </View>
+                </TouchableOpacity>
             </View>
             <SearchBar
                 value={searchQuery}
@@ -59,17 +62,21 @@ const FavouritesScreen = () => {
                 <FlatList
                     data={filteredFavourites}
                     keyExtractor={(item) => item.id}
+                    numColumns={2}
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={styles.listContent}
+                    columnWrapperStyle={styles.columnWrapper}
                     renderItem={({ item }) => (
                         <ContactCard
                             contact={item}
                             size="large"
                             onUpdateImage={updateContactImage}
                             onToggleFavourite={toggleFavourite}
+                            hideFav={showFav}
                         />
                     )}
-                    contentContainerStyle={styles.listContent}
-                    showsVerticalScrollIndicator={false}
                 />
+
             ) : (
                 <View style={styles.emptyState}>
                     <Star size={64} color={Colors.light.border} />
@@ -113,7 +120,13 @@ const styles = StyleSheet.create({
         marginTop: 2,
     },
     listContent: {
-        paddingBottom: 20,
+        paddingHorizontal: 12,
+        paddingBottom: 16,
+    },
+
+    columnWrapper: {
+        justifyContent: 'space-between',
+        marginBottom: 16,
     },
     emptyState: {
         flex: 1,

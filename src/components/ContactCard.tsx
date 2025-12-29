@@ -11,20 +11,25 @@ interface ContactCardProps {
     size?: 'normal' | 'large';
     onUpdateImage: (id: string, uri: string) => void;
     onToggleFavourite?: (id: string) => void;
+    hideFav?: boolean
 }
 
-const { width } = Dimensions.get('window');
 
 export const ContactCard: React.FC<ContactCardProps> = ({
     contact,
     size = 'normal',
     onUpdateImage,
-    onToggleFavourite
+    onToggleFavourite,
+    hideFav = true
 }) => {
     const isLarge = size === 'large';
-    const imgSize = isLarge ? 200 : 60;
+    const imgSize = isLarge ? 130 : 60;
 
     const pickImage = async () => {
+        if (isLarge) {
+            handleCall();
+            return;
+        }
         const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
         if (status !== 'granted') {
@@ -66,8 +71,17 @@ export const ContactCard: React.FC<ContactCardProps> = ({
     };
 
     return (
-        <View style={[styles.card, isLarge && styles.cardLarge]}>
+        <View style={[styles.card, isLarge && styles.cardLarge]} >
             <View>
+                {onToggleFavourite && isLarge && hideFav && (
+                    <TouchableOpacity onPress={() => onToggleFavourite(contact.id)} style={[styles.star, isLarge && styles.starClass]}>
+                        <Star
+                            size={25}
+                            fill={contact.isFavourite ? Colors.light.favourite : 'transparent'}
+                            color={contact.isFavourite ? Colors.light.favourite : Colors.light.tabIconDefault}
+                        />
+                    </TouchableOpacity>
+                )}
                 <TouchableOpacity
                     onPress={pickImage}
                     activeOpacity={0.8}
@@ -82,19 +96,18 @@ export const ContactCard: React.FC<ContactCardProps> = ({
                     )}
 
                 </TouchableOpacity>
-                <TouchableOpacity style={{ zIndex: 99 }} onPress={pickImage}
+                {!isLarge && <TouchableOpacity style={{ zIndex: 99 }} onPress={pickImage}
                     activeOpacity={0.8}>
                     <View style={isLarge ? styles.bigCameraIcon : styles.cameraIcon}>
                         <Camera size={isLarge ? 20 : 10} color="white" />
                     </View>
                 </TouchableOpacity>
-
+                }
             </View>
             <View style={styles.content}>
                 <View style={styles.headerRow}>
-
-                    <Text style={[styles.name, isLarge && styles.nameLarge]} onPress={handleCall}>{contact.name}</Text>
-                    {onToggleFavourite && (
+                    <Text style={[styles.name, isLarge && styles.nameLarge]} >{contact.name}</Text>
+                    {onToggleFavourite && !isLarge && (
                         <TouchableOpacity onPress={() => onToggleFavourite(contact.id)} style={[styles.star, isLarge && styles.starClass]}>
                             <Star
                                 size={25}
@@ -107,12 +120,11 @@ export const ContactCard: React.FC<ContactCardProps> = ({
                         <Phone size={isLarge ? 22 : 14} color={Colors.light.secondary} />
                     </TouchableOpacity>}
                 </View>
-                {isLarge && <TouchableOpacity style={[styles.phoneClass]} onPress={handleCall}>
+                {/* {isLarge && <TouchableOpacity style={[styles.phoneClass]} onPress={handleCall}>
                     <Phone size={isLarge ? 22 : 14} color={Colors.light.secondary} />
-                </TouchableOpacity>}
-                <TouchableOpacity style={styles.phoneRow} onPress={handleCall}>
-                    <Text style={[styles.phone, isLarge && styles.phoneLarge]}>{contact.phoneNumber}</Text>
-                </TouchableOpacity>
+                </TouchableOpacity>} */}
+                {!isLarge && <Text style={[styles.phone, isLarge && styles.phoneLarge]}>{contact.phoneNumber}</Text>}
+
             </View>
         </View >
     );
@@ -123,8 +135,8 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         backgroundColor: Colors.light.card,
-        padding: 12,
-        marginHorizontal: 16,
+        padding: 20,
+        marginHorizontal: 5,
         marginVertical: 6,
         borderRadius: 16,
         shadowColor: '#000',
@@ -137,7 +149,7 @@ const styles = StyleSheet.create({
     },
     cardLarge: {
         flexDirection: 'column',
-        padding: 24,
+        padding: 10,
         marginVertical: 10,
         alignItems: 'center',
         textAlign: 'center',
@@ -201,15 +213,14 @@ const styles = StyleSheet.create({
         marginBottom: 2,
     },
     nameLarge: {
-        fontSize: 22,
+        fontSize: 18,
         marginTop: 16,
         textAlign: 'center',
-        width: '100%',
     },
     starClass: {
         position: 'absolute',
-        top: 0,
-        right: 0
+        top: -5,
+        right: -5
     },
     star: {
         position: 'absolute',
@@ -227,7 +238,7 @@ const styles = StyleSheet.create({
     phoneClass: {
         position: 'absolute',
         fontSize: 40,
-        left: 8,
+        left: -10,
         top: 25,
         backgroundColor: '#F1F5F9',
         justifyContent: 'center',
@@ -238,7 +249,7 @@ const styles = StyleSheet.create({
     smallPhone: {
         position: 'absolute',
         fontSize: 40,
-        right: 35,
+        right: 50,
         top: 0,
         backgroundColor: '#F1F5F9',
         justifyContent: 'center',
